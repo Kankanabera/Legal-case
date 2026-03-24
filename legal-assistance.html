@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LegalEase</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1a1e29;
+    --border: #252a38;
+    --gold: #c8a96e;
+    --gold-light: #e2c88f;
+    --gold-dim: #7a6340;
+    --text: #e8e4dc;
+    --text-muted: #7a7d8a;
+    --text-dim: #454854;
+    --accent-light: #5a9af5;
+    --danger: #c25858;
+    --success: #4caf7d;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; display: flex; flex-direction: column; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px; height: 52px;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .logo { display: flex; align-items: center; gap: 9px; }
+  .logo-icon { width: 30px; height: 30px; background: linear-gradient(135deg, var(--gold), var(--gold-dim)); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  .logo-text { font-family: 'Playfair Display', serif; font-size: 19px; font-weight: 700; color: var(--gold-light); }
+  .logo-sub { font-size: 10px; color: var(--text-muted); letter-spacing: 1.4px; text-transform: uppercase; margin-left: 4px; }
+  .status-row { display: flex; align-items: center; gap: 7px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 5px var(--success); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .status-label { color: var(--text-muted); font-size: 12px; }
+
+  .app { display: flex; flex: 1; overflow: hidden; }
+
+  .sidebar { width: 210px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
+  .nav-sec { padding: 14px 12px 6px; font-size: 10px; color: var(--text-dim); letter-spacing: 1.2px; text-transform: uppercase; }
+  .nav-item { display: flex; align-items: center; gap: 9px; padding: 8px 13px; margin: 1px 7px; border-radius: var(--radius-sm); cursor: pointer; transition: all .15s; color: var(--text-muted); font-size: 13px; border: none; background: none; width: calc(100% - 14px); text-align: left; }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: rgba(200,169,110,.1); color: var(--gold-light); font-weight: 500; }
+  .nav-item .icon { font-size: 15px; }
+  .sidebar-footer { margin-top: auto; padding: 14px; border-top: 1px solid var(--border); }
+  .disc-badge { background: rgba(200,169,110,.07); border: 1px solid rgba(200,169,110,.18); border-radius: var(--radius-sm); padding: 9px 11px; font-size: 11px; color: var(--gold-dim); line-height: 1.5; }
+  .disc-badge strong { color: var(--gold); }
+
+  .content { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+  .panel { display: none; flex: 1; overflow: hidden; flex-direction: column; }
+  .panel.active { display: flex; }
+
+  /* CHAT */
+  .chat-msgs { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; scroll-behavior: smooth; }
+  .chat-msgs::-webkit-scrollbar { width: 4px; }
+  .chat-msgs::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .welcome { background: linear-gradient(135deg,rgba(200,169,110,.08),rgba(58,123,213,.05)); border: 1px solid rgba(200,169,110,.2); border-radius: var(--radius); padding: 22px; text-align: center; }
+  .welcome h2 { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--gold-light); margin-bottom: 5px; }
+  .welcome p { color: var(--text-muted); font-size: 13px; line-height: 1.6; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; justify-content: center; }
+  .chip { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 5px 13px; font-size: 12px; color: var(--text-muted); cursor: pointer; transition: all .15s; }
+  .chip:hover { border-color: var(--gold-dim); color: var(--gold-light); background: rgba(200,169,110,.06); }
+
+  .msg { display: flex; gap: 9px; max-width: 760px; animation: fadeUp .22s ease; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(7px)} to{opacity:1;transform:translateY(0)} }
+  .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; margin-top: 2px; }
+  .msg.assistant .avatar { background: linear-gradient(135deg,var(--gold-dim),var(--gold)); }
+  .msg.user .avatar { background: var(--surface2); border: 1px solid var(--border); }
+  .bubble { padding: 10px 14px; border-radius: var(--radius); line-height: 1.65; font-size: 13.5px; max-width: calc(100% - 41px); }
+  .msg.assistant .bubble { background: var(--surface2); border: 1px solid var(--border); border-top-left-radius: 4px; }
+  .msg.user .bubble { background: rgba(200,169,110,.12); border: 1px solid rgba(200,169,110,.2); border-top-right-radius: 4px; }
+  .bubble strong { color: var(--gold-light); }
+  .bubble em { color: var(--text-muted); font-style: italic; }
+  .bubble code { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; font-family: 'DM Mono', monospace; font-size: 11.5px; color: var(--accent-light); }
+  .bubble p+p { margin-top: 7px; }
+  .bubble ul,.bubble ol { padding-left: 17px; margin-top: 5px; }
+  .bubble li { margin-bottom: 3px; }
+  .disc-note { margin-top: 9px; padding: 7px 10px; background: rgba(200,169,110,.06); border-left: 2px solid var(--gold-dim); border-radius: 0 4px 4px 0; font-size: 11.5px; color: var(--gold-dim); }
+
+  .typing { display: flex; align-items: center; gap: 4px; padding: 10px 14px; }
+  .tdot { width: 5px; height: 5px; border-radius: 50%; background: var(--text-dim); animation: tb 1.2s infinite; }
+  .tdot:nth-child(2){animation-delay:.2s} .tdot:nth-child(3){animation-delay:.4s}
+  @keyframes tb { 0%,60%,100%{transform:translateY(0);opacity:.4} 30%{transform:translateY(-4px);opacity:1} }
+
+  .input-bar { padding: 13px 20px; border-top: 1px solid var(--border); background: var(--surface); display: flex; gap: 9px; align-items: flex-end; }
+  .input-wrap { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); display: flex; align-items: flex-end; padding: 7px 11px; gap: 7px; transition: border-color .15s; }
+  .input-wrap:focus-within { border-color: var(--gold-dim); }
+  #chat-input { flex: 1; background: none; border: none; outline: none; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13.5px; resize: none; max-height: 110px; line-height: 1.5; padding: 2px 0; }
+  #chat-input::placeholder { color: var(--text-dim); }
+  .btn-send { width: 36px; height: 36px; background: var(--gold); border: none; border-radius: 9px; display: flex; align-items: center; justify-content: center; color: var(--bg); font-size: 16px; cursor: pointer; transition: all .15s; flex-shrink: 0; }
+  .btn-send:hover { background: var(--gold-light); transform: scale(1.05); }
+  .btn-send:disabled { background: var(--text-dim); cursor: not-allowed; transform: none; }
+  .btn-mic { width: 36px; height: 36px; background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 16px; cursor: pointer; transition: all .15s; flex-shrink: 0; }
+  .btn-mic:hover { border-color: var(--gold-dim); color: var(--gold-light); }
+  .btn-mic.rec { background: rgba(194,88,88,.15); border-color: var(--danger); color: var(--danger); animation: rp 1s infinite; }
+  @keyframes rp { 0%,100%{box-shadow:0 0 0 0 rgba(194,88,88,.3)} 50%{box-shadow:0 0 0 5px rgba(194,88,88,0)} }
+
+  /* DOCS & SETTINGS */
+  .panel-inner { padding: 24px; flex: 1; overflow-y: auto; }
+  .panel-inner::-webkit-scrollbar { width: 4px; }
+  .panel-inner::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  .ptitle { font-family: 'Playfair Display', serif; font-size: 21px; color: var(--gold-light); margin-bottom: 5px; }
+  .pdesc { color: var(--text-muted); font-size: 13px; margin-bottom: 20px; }
+
+  .drop-zone { border: 2px dashed var(--border); border-radius: var(--radius); padding: 36px 20px; text-align: center; cursor: pointer; transition: all .2s; background: var(--surface2); position: relative; }
+  .drop-zone:hover,.drop-zone.drag { border-color: var(--gold-dim); background: rgba(200,169,110,.05); }
+  .drop-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .drop-icon { font-size: 32px; margin-bottom: 10px; }
+  .drop-txt { color: var(--text-muted); font-size: 13px; line-height: 1.6; }
+  .drop-txt strong { color: var(--gold-light); }
+  .drop-types { margin-top: 6px; font-size: 11px; color: var(--text-dim); }
+
+  .field-label { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 7px; font-weight: 500; }
+  textarea.ta, input.ta { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 13px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none; transition: border-color .15s; line-height: 1.6; }
+  textarea.ta { resize: vertical; min-height: 130px; }
+  textarea.ta:focus, input.ta:focus { border-color: var(--gold-dim); }
+  textarea.ta::placeholder, input.ta::placeholder { color: var(--text-dim); }
+
+  .action-row { display: flex; gap: 9px; margin-top: 13px; align-items: center; }
+  .btn-primary { background: var(--gold); color: var(--bg); border: none; padding: 9px 20px; border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; transition: all .15s; display: flex; align-items: center; gap: 6px; }
+  .btn-primary:hover { background: var(--gold-light); }
+  .btn-primary:disabled { background: var(--text-dim); cursor: not-allowed; }
+  .btn-sec { background: var(--surface2); color: var(--text-muted); border: 1px solid var(--border); padding: 9px 16px; border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: 13px; cursor: pointer; transition: all .15s; }
+  .btn-sec:hover { border-color: var(--text-muted); color: var(--text); }
+
+  .result-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); margin-top: 18px; overflow: hidden; animation: fadeUp .3s ease; }
+  .result-hdr { padding: 12px 15px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: rgba(200,169,110,.05); }
+  .result-ttl { font-family: 'Playfair Display', serif; font-size: 14px; color: var(--gold-light); }
+  .result-body { padding: 15px; font-size: 13.5px; line-height: 1.7; color: var(--text); }
+  .result-body strong { color: var(--gold-light); }
+  .result-body ul,.result-body ol { padding-left: 17px; margin: 5px 0; }
+  .result-body li { margin-bottom: 3px; }
+  .result-body p+p { margin-top: 8px; }
+  .copy-btn { background: none; border: 1px solid var(--border); border-radius: 6px; padding: 4px 9px; color: var(--text-muted); cursor: pointer; font-size: 11px; transition: all .15s; }
+  .copy-btn:hover { border-color: var(--gold-dim); color: var(--gold-light); }
+
+  /* STATUTES */
+  .statute-toolbar { display: flex; gap: 9px; margin-bottom: 16px; }
+  .search-box { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 13px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none; transition: border-color .15s; }
+  .search-box:focus { border-color: var(--gold-dim); }
+  .search-box::placeholder { color: var(--text-dim); }
+
+  .cat-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  .cat-tab { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 4px 13px; font-size: 12px; color: var(--text-muted); cursor: pointer; transition: all .15s; white-space: nowrap; }
+  .cat-tab:hover { border-color: var(--gold-dim); color: var(--gold-light); }
+  .cat-tab.active { background: rgba(200,169,110,.12); border-color: var(--gold-dim); color: var(--gold-light); }
+
+  .statute-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+  .scard { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 15px; cursor: pointer; transition: all .2s; display: flex; flex-direction: column; gap: 7px; }
+  .scard:hover { border-color: var(--gold-dim); transform: translateY(-1px); box-shadow: 0 4px 18px rgba(0,0,0,.3); }
+  .scard.expanded { border-color: var(--gold-dim); }
+  .s-cat { display: inline-flex; background: rgba(200,169,110,.1); border: 1px solid rgba(200,169,110,.2); border-radius: 4px; padding: 2px 7px; font-size: 10px; color: var(--gold-dim); letter-spacing: .5px; text-transform: uppercase; width: fit-content; }
+  .s-name { font-family: 'Playfair Display', serif; font-size: 14.5px; color: var(--text); line-height: 1.4; }
+  .s-desc { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+  .s-body { display: none; font-size: 12.5px; line-height: 1.65; color: var(--text); border-top: 1px solid var(--border); padding-top: 11px; margin-top: 3px; }
+  .scard.expanded .s-body { display: block; }
+  .s-body ul { padding-left: 15px; }
+  .s-body li { margin-bottom: 3px; color: var(--text-muted); }
+  .s-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 3px; }
+  .s-section { font-family: 'DM Mono', monospace; font-size: 10.5px; color: var(--text-dim); }
+  .ask-btn { background: none; border: 1px solid var(--border); border-radius: 6px; padding: 4px 9px; font-size: 11px; color: var(--text-muted); cursor: pointer; transition: all .15s; }
+  .ask-btn:hover { border-color: var(--gold-dim); color: var(--gold-light); }
+
+  /* VOICE */
+  .voice-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 36px; }
+  .orb-wrap { position: relative; }
+  .orb { width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle at 40% 35%,var(--surface2),var(--bg)); border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .3s; position: relative; overflow: hidden; }
+  .orb::before { content:''; position:absolute; inset:-2px; border-radius:50%; background: conic-gradient(transparent 0%,var(--gold-dim) 20%,transparent 40%); animation: spin 3s linear infinite; opacity:0; transition: opacity .3s; }
+  .orb.listening::before { opacity:1; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  .orb.listening { border-color:var(--gold-dim); box-shadow:0 0 28px rgba(200,169,110,.2); }
+  .orb .orb-icon { font-size: 38px; z-index:1; }
+  .rings { position:absolute; inset:-18px; pointer-events:none; }
+  .ring { position:absolute; inset:18px; border-radius:50%; border:1px solid var(--gold-dim); opacity:0; }
+  .orb.listening .ring { animation:ripple 1.5s infinite; }
+  .orb.listening .ring:nth-child(2){animation-delay:.5s} .orb.listening .ring:nth-child(3){animation-delay:1s}
+  @keyframes ripple { 0%{transform:scale(1);opacity:.4} 100%{transform:scale(2.4);opacity:0} }
+  .voice-status { text-align:center; font-size:15px; color:var(--text-muted); font-weight:300; }
+  .voice-status.active { color:var(--gold-light); }
+  .v-transcript { width:100%; max-width:560px; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius); padding:16px; font-size:14px; color:var(--text-muted); line-height:1.6; min-height:65px; font-style:italic; text-align:center; }
+  .v-transcript.has-text { font-style:normal; color:var(--text); text-align:left; }
+  .v-actions { display:flex; gap:9px; }
+
+  /* UTIL */
+  .loading { display:none; position:fixed; inset:0; background:rgba(13,15,20,.7); backdrop-filter:blur(4px); z-index:100; align-items:center; justify-content:center; }
+  .loading.show { display:flex; }
+  .spinner { width:38px; height:38px; border:3px solid var(--border); border-top-color:var(--gold); border-radius:50%; animation:spin .8s linear infinite; }
+  .toasts { position:fixed; bottom:20px; right:20px; z-index:200; display:flex; flex-direction:column; gap:7px; }
+  .toast { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:11px 15px; font-size:13px; color:var(--text); animation:fadeUp .22s ease; display:flex; align-items:center; gap:7px; max-width:290px; box-shadow:0 4px 18px rgba(0,0,0,.4); }
+  .toast.success { border-color:rgba(76,175,125,.4); }
+  .toast.error { border-color:rgba(194,88,88,.4); }
+  * { scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
+
+  @media (max-width: 900px) {
+    html, body { height: auto; overflow: auto; }
+    .app { flex-direction: column; overflow: auto; }
+    .sidebar {
+      width: 100%;
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+    }
+    .content { min-height: 0; }
+    .msg { max-width: 100%; }
+    .chat-msgs { padding: 14px; }
+    .input-bar { padding: 10px 14px; }
+    .panel-inner { padding: 16px; }
+    .statute-grid { grid-template-columns: 1fr; }
+    .action-row { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚖️</div>
+    <div class="logo-text">LegalEase</div>
+    <span class="logo-sub">AI Legal Assistant</span>
+  </div>
+  <div class="status-row">
+    <div class="dot"></div>
+    <span class="status-label">Online</span>
+  </div>
+</header>
+
+<div class="app">
+  <nav class="sidebar">
+    <div class="nav-sec">Navigation</div>
+    <button class="nav-item active" onclick="switchPanel('chat')" id="nav-chat"><span class="icon">💬</span> Legal Chat</button>
+    <button class="nav-item" onclick="switchPanel('docs')" id="nav-docs"><span class="icon">📄</span> Summarize Doc</button>
+    <button class="nav-item" onclick="switchPanel('statutes')" id="nav-statutes"><span class="icon">📚</span> Statute Browser</button>
+    <button class="nav-item" onclick="switchPanel('voice')" id="nav-voice"><span class="icon">🎙️</span> Voice Input</button>
+    
+    <div class="nav-sec" style="margin-top: 15px;">Configuration</div>
+    <button class="nav-item" onclick="switchPanel('settings')" id="nav-settings"><span class="icon">⚙️</span> Settings</button>
+
+    <div class="sidebar-footer">
+      <div class="disc-badge"><strong>⚠️ Disclaimer</strong><br>General legal info only. Always consult a licensed attorney for your specific situation.</div>
+    </div>
+  </nav>
+
+  <div class="content">
+
+    <div class="panel active" id="panel-chat">
+      <div class="chat-msgs" id="chat-msgs">
+        <div class="welcome">
+          <h2>Welcome to LegalEase ⚖️</h2>
+          <p>Your AI-powered legal assistant. Ask about legal concepts, rights, contracts, and more.</p>
+          <div class="chips">
+            <div class="chip" onclick="sendSug('What are my rights if I am arrested?')">Rights if arrested</div>
+            <div class="chip" onclick="sendSug('Explain civil vs criminal law')">Civil vs Criminal</div>
+            <div class="chip" onclick="sendSug('What is a non-disclosure agreement?')">What is an NDA?</div>
+            <div class="chip" onclick="sendSug('How does small claims court work?')">Small claims court</div>
+            <div class="chip" onclick="sendSug('What is habeas corpus?')">Habeas corpus</div>
+            <div class="chip" onclick="sendSug('Explain due process')">Due process</div>
+          </div>
+        </div>
+      </div>
+      <div class="input-bar">
+        <div class="input-wrap">
+          <textarea id="chat-input" placeholder="Ask a legal question…" rows="1" onkeydown="chatKey(event)" oninput="resize(this)"></textarea>
+        </div>
+        <button class="btn-mic" id="mic-btn" onclick="toggleMic()" title="Voice input">🎙️</button>
+        <button class="btn-send" id="send-btn" onclick="sendMsg()" title="Send">➤</button>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-docs">
+      <div class="panel-inner">
+        <div class="ptitle">Document Summarizer</div>
+        <div class="pdesc">Upload a legal document or paste text to get a clear, structured summary.</div>
+        <div class="drop-zone" id="dz" ondragover="dzOver(event)" ondragleave="dzLeave()" ondrop="dzDrop(event)">
+          <input type="file" id="file-inp" accept=".pdf,.txt,.doc,.docx" onchange="fileChg(event)">
+          <div class="drop-icon">📂</div>
+          <div class="drop-txt"><strong>Click to browse</strong> or drag & drop your document</div>
+          <div class="drop-types">PDF · TXT · DOC · DOCX</div>
+        </div>
+        <div style="margin-top:18px">
+          <div class="field-label">Or paste text directly</div>
+          <textarea class="ta" id="doc-text" placeholder="Paste your legal document text here…"></textarea>
+        </div>
+        <div class="action-row">
+          <button class="btn-primary" id="sum-btn" onclick="summarize()">✨ Generate Summary</button>
+          <button class="btn-sec" onclick="clearDoc()">Clear</button>
+          <span id="char-cnt" style="color:var(--text-dim);font-size:12px;margin-left:auto;"></span>
+        </div>
+        <div id="sum-result"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-statutes">
+      <div class="panel-inner">
+        <div class="ptitle">Legal Statute Browser</div>
+        <div class="pdesc">Browse and search common legal statutes and principles.</div>
+        <div class="statute-toolbar">
+          <input type="text" class="search-box" id="s-search" placeholder="🔍 Search statutes…" oninput="filterS()">
+        </div>
+        <div class="cat-tabs" id="cat-tabs"></div>
+        <div class="statute-grid" id="s-grid"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-voice">
+      <div class="voice-center">
+        <div style="text-align:center">
+          <div class="ptitle">Voice-to-Text</div>
+          <div class="pdesc">Tap the orb and speak your legal question.</div>
+        </div>
+        <div class="orb-wrap">
+          <div class="orb" id="v-orb" onclick="toggleOrb()">
+            <div class="rings"><div class="ring"></div><div class="ring"></div><div class="ring"></div></div>
+            <span class="orb-icon" id="orb-icon">🎙️</span>
+          </div>
+        </div>
+        <div class="voice-status" id="v-status">Tap to start speaking</div>
+        <div class="v-transcript" id="v-transcript">Your transcribed text will appear here…</div>
+        <div class="v-actions">
+          <button class="btn-primary" id="v-ask-btn" onclick="voiceToChat()" style="display:none">💬 Ask LegalEase</button>
+          <button class="btn-sec" id="v-clr-btn" onclick="clearVoice()" style="display:none">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-settings">
+      <div class="panel-inner">
+        <div class="ptitle">Settings</div>
+        <div class="pdesc">Configure your API connections. Keys are stored locally in your browser.</div>
+        
+        <div style="margin-top: 20px; max-width: 500px;">
+          <div class="field-label">Anthropic API Key</div>
+          <input type="password" class="ta" id="api-key-input" placeholder="sk-ant-api03-..." style="min-height: auto; margin-bottom: 10px;">
+          
+          <div class="disc-badge" style="margin-bottom: 15px; font-size: 12px;">
+            <strong>⚠️ Developer Note:</strong> Direct browser API calls might be blocked by Anthropic's CORS policy. For production, you must use a backend server.
+          </div>
+
+          <div class="action-row">
+            <button class="btn-primary" onclick="saveApiKey()">💾 Save Key</button>
+            <button class="btn-sec" onclick="clearApiKey()">Remove Key</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="loading" id="loading"><div class="spinner"></div></div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────
+const MODEL = "claude-3-5-sonnet-20241022"; // Updated to latest Claude model format
+const SYS = `You are LegalEase, a knowledgeable AI legal assistant. Provide accurate, clear legal information.
+- Explain legal concepts in plain language
+- Cite relevant laws/amendments when applicable
+- Use paragraphs; bullet lists only when listing multiple items
+- Never give specific advice for individual cases or predict court outcomes
+- Always end with: *⚠️ Disclaimer: I am an AI assistant, not a licensed attorney. This is general legal information only — please consult a qualified lawyer for advice specific to your situation.*`;
+
+// ── API & SETTINGS LOGIC (MODIFIED) ──────────────────────
+function getSavedKey() {
+  return localStorage.getItem('anthropic_api_key');
+}
+
+function saveApiKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key) { toast('error', 'Please enter a valid key.'); return; }
+  localStorage.setItem('anthropic_api_key', key);
+  toast('success', 'API Key saved securely to your browser.');
+}
+
+function clearApiKey() {
+  localStorage.removeItem('anthropic_api_key');
+  document.getElementById('api-key-input').value = '';
+  toast('success', 'API Key removed.');
+}
+
+// Load key into input field on startup if it exists
+document.addEventListener('DOMContentLoaded', () => {
+  const saved = getSavedKey();
+  if (saved) document.getElementById('api-key-input').value = saved;
+});
+
+async function callAPI(messages, system = SYS) {
+  const apiKey = getSavedKey();
+  
+  if (!apiKey) {
+    throw new Error("API Key is missing. Please enter it in the Settings tab.");
+  }
+
+  const r = await fetch("http://localhost:5000/api/chat", {
+    method: "POST",
+    headers: { 
+      "Content-Type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01"
+    },
+    body: JSON.stringify({ model: MODEL, max_tokens: 1000, system, messages })
+  });
+  
+  if (!r.ok) { 
+    const e = await r.json().catch(()=>{}); 
+    throw new Error(e?.error?.message || `API error ${r.status}`); 
+  }
+  
+  const d = await r.json();
+  return d.content[0].text;
+}
+
+// ── NAV ──────────────────────────────────────────────────
+function switchPanel(n) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+n).classList.add('active');
+  document.getElementById('nav-'+n).classList.add('active');
+}
+
+// ── CHAT ─────────────────────────────────────────────────
+let history = [];
+
+function resize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,110)+'px'; }
+function chatKey(e) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();} }
+function sendSug(t) { document.getElementById('chat-input').value=t; sendMsg(); }
+
+async function sendMsg() {
+  const inp = document.getElementById('chat-input');
+  const txt = inp.value.trim(); if(!txt) return;
+  inp.value=''; inp.style.height='auto';
+  addMsg('user', txt);
+  history.push({role:'user',content:txt});
+  const tid = addTyping();
+  document.getElementById('send-btn').disabled = true;
+  try {
+    const rep = await callAPI(history);
+    removeEl(tid);
+    addMsg('assistant', fmtText(rep), true);
+    history.push({role:'assistant',content:rep});
+  } catch(e) {
+    removeEl(tid);
+    addMsg('assistant',`<span style="color:var(--danger)">⚠️ Error: ${e.message}</span>`,true);
+    // Auto-switch to settings if key is missing
+    if(e.message.includes("API Key is missing")) { setTimeout(() => switchPanel('settings'), 1500); }
+  } finally { document.getElementById('send-btn').disabled=false; }
+}
+
+function addMsg(role, content, html=false) {
+  const c = document.getElementById('chat-msgs');
+  const d = document.createElement('div');
+  d.className = `msg ${role}`;
+  const av = role==='assistant'?'⚖️':'👤';
+  d.innerHTML = html
+    ? `<div class="avatar">${av}</div><div class="bubble">${content}</div>`
+    : `<div class="avatar">${av}</div><div class="bubble">${esc(content)}</div>`;
+  c.appendChild(d); c.scrollTop=c.scrollHeight;
+}
+
+function addTyping() {
+  const c = document.getElementById('chat-msgs');
+  const id = 'ty'+Date.now();
+  const d = document.createElement('div'); d.className='msg assistant'; d.id=id;
+  d.innerHTML=`<div class="avatar">⚖️</div><div class="bubble"><div class="typing"><div class="tdot"></div><div class="tdot"></div><div class="tdot"></div></div></div>`;
+  c.appendChild(d); c.scrollTop=c.scrollHeight; return id;
+}
+function removeEl(id) { document.getElementById(id)?.remove(); }
+
+function fmtText(t) {
+  let h = esc(t);
+  h = h.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+  h = h.replace(/\*(⚠️[^*]+)\*/g,'<div class="disc-note">$1</div>');
+  h = h.replace(/\*(.*?)\*/g,'<em>$1</em>');
+  h = h.replace(/^[•\-] (.+)$/gm,'<li>$1</li>');
+  h = h.replace(/(<li>[\s\S]*?<\/li>\n?)+/g,'<ul>$&</ul>');
+  h = h.replace(/`([^`]+)`/g,'<code>$1</code>');
+  h = h.replace(/\n{2,}/g,'</p><p>');
+  return '<p>'+h+'</p>';
+}
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ── DOCS ─────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('doc-text')?.addEventListener('input',function(){
+    const l=this.value.length;
+    document.getElementById('char-cnt').textContent=l>0?l.toLocaleString()+' chars':'';
+  });
+});
+
+function dzOver(e){e.preventDefault();document.getElementById('dz').classList.add('drag');}
+function dzLeave(){document.getElementById('dz').classList.remove('drag');}
+function dzDrop(e){e.preventDefault();document.getElementById('dz').classList.remove('drag');const f=e.dataTransfer.files[0];if(f)readF(f);}
+function fileChg(e){const f=e.target.files[0];if(f)readF(f);}
+function readF(f){
+  const r=new FileReader();
+  r.onload=e=>{
+    let txt=e.target.result;
+    if(f.name.endsWith('.pdf')){const m=txt.match(/[A-Za-z0-9 .,;:()\-\n]{20,}/g);txt=m?m.join(' ').replace(/\s+/g,' ').trim():txt;}
+    document.getElementById('doc-text').value=txt;
+    document.getElementById('doc-text').dispatchEvent(new Event('input'));
+    toast('success',`📄 "${f.name}" loaded`);
+  };
+  r.readAsText(f);
+}
+
+async function summarize() {
+  const txt = document.getElementById('doc-text').value.trim();
+  if(!txt){toast('error','Please enter or upload a document first.');return;}
+  document.getElementById('sum-btn').disabled=true; showLoad();
+  const prompt = `Summarize this legal document clearly. Structure as:\n\n**📋 Document Overview**\n[2-3 sentence summary]\n\n**🔑 Key Points**\n[bullet list of important clauses/provisions]\n\n**⚠️ Important Clauses**\n[critical obligations, rights, deadlines, risk factors]\n\n**💡 Plain Language Summary**\n[simple explanation for a non-lawyer]\n\nDocument:\n${txt.slice(0,8000)}`;
+  try {
+    const res = await callAPI([{role:'user',content:prompt}],'You are a legal document analyst. Provide clear structured summaries.');
+    document.getElementById('sum-result').innerHTML=`
+      <div class="result-card">
+        <div class="result-hdr">
+          <div class="result-ttl">✨ Summary</div>
+          <button class="copy-btn" onclick="copySum()">📋 Copy</button>
+        </div>
+        <div class="result-body" id="sum-txt">${fmtSum(res)}</div>
+      </div>`;
+  } catch(e){
+    toast('error','Failed: '+e.message);
+    if(e.message.includes("API Key is missing")) switchPanel('settings');
+  }
+  finally{hideLoad();document.getElementById('sum-btn').disabled=false;}
+}
+
+function fmtSum(t){
+  let h=esc(t);
+  h=h.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+  h=h.replace(/^[•\-] (.+)$/gm,'<li>$1</li>');
+  h=h.replace(/(<li>[\s\S]*?<\/li>\n?)+/g,'<ul>$&</ul>');
+  h=h.replace(/\n{2,}/g,'</p><p>');
+  return '<p>'+h+'</p>';
+}
+
+function clearDoc(){document.getElementById('doc-text').value='';document.getElementById('char-cnt').textContent='';document.getElementById('sum-result').innerHTML='';document.getElementById('file-inp').value='';}
+function copySum(){const t=document.getElementById('sum-txt')?.innerText||'';navigator.clipboard.writeText(t).then(()=>toast('success','📋 Copied'));}
+
+// ── STATUTES ─────────────────────────────────────────────
+const STATUTES=[
+  {id:1,cat:'constitutional',sec:'U.S. Const. Amend. I',name:'First Amendment — Freedom of Speech & Religion',desc:'Protects freedom of speech, religion, press, assembly, and petition.',body:`The First Amendment prohibits Congress from making laws respecting an establishment of religion or prohibiting its free exercise. It also protects free speech, press, peaceful assembly, and the right to petition government.\n\nKey protections:\n• Free speech (exceptions: obscenity, incitement, defamation)\n• Freedom of the press\n• Freedom of religion (Establishment & Free Exercise Clauses)\n• Right to peaceful assembly\n• Right to petition government`},
+  {id:2,cat:'constitutional',sec:'U.S. Const. Amend. IV',name:'Fourth Amendment — Search & Seizure',desc:'Protects against unreasonable searches and seizures by government.',body:`Requires law enforcement to obtain a warrant based on probable cause before searching a person's home, belongings, or person.\n\nKey concepts:\n• Probable cause: reasonable belief crime was committed\n• Warrant requirement: judicial authorization needed\n• Exclusionary rule: illegally obtained evidence may be inadmissible\n• Exceptions: exigent circumstances, consent, plain view, stop-and-frisk`},
+  {id:3,cat:'constitutional',sec:'U.S. Const. Amend. V',name:'Fifth Amendment — Due Process & Self-Incrimination',desc:'Protects against double jeopardy, self-incrimination; guarantees due process.',body:`Key protections:\n• Grand jury indictment required for serious federal crimes\n• Double jeopardy: cannot be tried twice for same offense after acquittal\n• Self-incrimination: right to remain silent ("pleading the Fifth")\n• Due process: fair procedures before depriving someone of life, liberty, or property\n• Takings clause: government must pay just compensation for private property taken`},
+  {id:4,cat:'criminal',sec:'18 U.S.C. § 1',name:'Criminal Law — Elements of a Crime',desc:'Core elements the prosecution must prove beyond a reasonable doubt.',body:`For conviction, prosecution must prove:\n• Actus reus: voluntary criminal act or omission\n• Mens rea: criminal intent / guilty mind\n• Causation: the act caused the harm\n• Concurrence: act and intent occurred together\n• Harm: actual damage resulted\n\nBurden of proof: "Beyond a reasonable doubt" — the highest legal standard. Defendant is presumed innocent.`},
+  {id:5,cat:'criminal',sec:'Miranda v. Arizona (1966)',name:'Miranda Rights',desc:'Rights that must be read to suspects before custodial interrogation.',body:`Before custodial interrogation, police must inform suspects:\n• Right to remain silent\n• Anything said can be used against them in court\n• Right to an attorney\n• If unable to afford an attorney, one will be appointed\n\nStatements made without Miranda warnings may be suppressed. Rights may be waived if waiver is voluntary and knowing.`},
+  {id:6,cat:'contract',sec:'Restatement (2d) of Contracts',name:'Contract Formation — Essential Elements',desc:'Basic requirements for a legally binding contract.',body:`A valid contract requires:\n• Offer: clear proposal with definite terms\n• Acceptance: unconditional agreement to the offer\n• Consideration: something of value exchanged by both parties\n• Capacity: parties must be legally able to contract\n• Legality: contract purpose must be lawful\n\nContracts may be void, voidable, or unenforceable.`},
+  {id:7,cat:'contract',sec:'UCC § 2-201',name:'Statute of Frauds',desc:'Certain contracts must be in writing to be enforceable.',body:`Written contracts required for:\n• Sale of goods over $500 (UCC)\n• Contracts not performable within one year\n• Sale of real estate\n• Marriage contracts (prenuptial agreements)\n• Surety/guarantee agreements\n• Executor promises to pay estate debts personally\n\nMust be signed by the party to be charged and contain essential terms.`},
+  {id:8,cat:'tort',sec:'Restatement (2d) Torts § 281',name:'Negligence — Four Elements',desc:'Standard framework for establishing negligence liability.',body:`Plaintiff must prove:\n1. Duty: defendant owed a legal duty of care\n2. Breach: defendant failed to meet that duty\n3. Causation: but-for causation + proximate cause\n4. Damages: plaintiff suffered actual harm\n\nStandard of care: what a "reasonable person" would do under similar circumstances.`},
+  {id:9,cat:'civil',sec:'Fed. R. Civ. P.',name:'Civil Litigation — Basic Process',desc:'Overview of the stages of a civil lawsuit.',body:`Stages of a civil lawsuit:\n1. Filing: plaintiff files complaint; defendant receives summons\n2. Pleadings: defendant files answer\n3. Discovery: exchange of evidence (depositions, interrogatories, documents)\n4. Pre-trial motions: e.g., motion to dismiss, summary judgment\n5. Trial: evidence presented; judge or jury decides\n6. Judgment: decision on liability and damages\n7. Appeal: losing party may appeal\n\nBurden of proof: "Preponderance of the evidence" (more likely than not).`},
+  {id:10,cat:'property',sec:'Common Law',name:'Types of Property Ownership',desc:'Different ways individuals and entities can hold title to property.',body:`Main ownership forms:\n• Sole ownership: one person holds title\n• Joint tenancy: two+ owners with right of survivorship\n• Tenancy in common: two+ owners; each share passes to heirs\n• Tenancy by the entirety: between spouses; right of survivorship\n• Community property: property acquired during marriage (9 states)\n\nReal property: land and buildings. Personal property: everything else.`},
+  {id:11,cat:'labor',sec:'29 U.S.C. § 151 (NLRA)',name:'Employee Rights — Federal Protections',desc:'Federal protections for workers including union rights and workplace safety.',body:`Key federal labor laws:\n• NLRA (1935): right to organize, join unions, bargain collectively\n• FLSA (1938): minimum wage, overtime (1.5x over 40 hrs), child labor rules\n• OSHA (1970): safe workplace duty; right to refuse unsafe work\n• Title VII (1964): no discrimination based on race, religion, sex, national origin\n• FMLA (1993): 12 weeks unpaid leave for family/medical reasons\n• ADA (1990): no disability discrimination; reasonable accommodation required`},
+  {id:12,cat:'family',sec:'Uniform Marriage & Divorce Act',name:'Divorce — Grounds & Property Division',desc:'Overview of divorce law including no-fault divorce and asset division.',body:`No-fault divorce available in all U.S. states (irreconcilable differences).\n\nProperty division:\n• Equitable distribution (most states): fair split of marital property\n• Community property (9 states): 50/50 split\n• Marital property: acquired during marriage\n• Separate property: owned before marriage or received as gift/inheritance\n\nOther issues: child custody (best interests of child), child support, alimony.`},
+];
+
+let activeCat='';
+function filterS(){renderS();}
+function filterByCat(c){activeCat=activeCat===c?'':c;document.querySelectorAll('.cat-tab').forEach(t=>t.classList.toggle('active',t.dataset.c===activeCat));renderS();}
+
+function renderS(){
+  const q=document.getElementById('s-search').value.toLowerCase();
+  const filtered=STATUTES.filter(s=>{
+    const mc=!activeCat||s.cat===activeCat;
+    const ms=!q||s.name.toLowerCase().includes(q)||s.desc.toLowerCase().includes(q)||s.body.toLowerCase().includes(q);
+    return mc&&ms;
+  });
+  const g=document.getElementById('s-grid');
+  g.innerHTML=filtered.length?'':'<p style="color:var(--text-dim);padding:16px 0">No statutes found.</p>';
+  filtered.forEach(s=>{
+    const d=document.createElement('div'); d.className='scard'; d.id='sc'+s.id;
+    d.innerHTML=`<div class="s-cat">${s.cat}</div><div class="s-name">${esc(s.name)}</div><div class="s-desc">${esc(s.desc)}</div><div class="s-body">${esc(s.body).replace(/\n/g,'<br>')}</div><div class="s-footer"><span class="s-section">${esc(s.sec)}</span><button class="ask-btn" onclick="askStatute(event,${s.id})">Ask LegalEase →</button></div>`;
+    d.addEventListener('click',e=>{if(e.target.classList.contains('ask-btn'))return;d.classList.toggle('expanded');});
+    g.appendChild(d);
+  });
+}
+
+function buildCats(){
+  const cats=[...new Set(STATUTES.map(s=>s.cat))];
+  const el=document.getElementById('cat-tabs');
+  const all=document.createElement('div'); all.className='cat-tab active'; all.dataset.c=''; all.textContent='All'; all.onclick=()=>filterByCat(''); el.appendChild(all);
+  cats.forEach(c=>{const t=document.createElement('div');t.className='cat-tab';t.dataset.c=c;t.textContent=c.charAt(0).toUpperCase()+c.slice(1);t.onclick=()=>filterByCat(c);el.appendChild(t);});
+}
+
+function askStatute(e,id){
+  e.stopPropagation();
+  const s=STATUTES.find(x=>x.id===id); if(!s) return;
+  switchPanel('chat');
+  document.getElementById('chat-input').value=`Can you explain "${s.name}" (${s.sec}) in more detail and give practical examples?`;
+  sendMsg();
+}
+
+// ── VOICE ─────────────────────────────────────────────────
+let recog=null, listening=false, vText='', micMode='orb';
+
+function initRecog(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR)return null;
+  const r=new SR(); r.continuous=true; r.interimResults=true; r.lang='en-US';
+  r.onresult=e=>{
+    let interim='',final='';
+    for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)final+=e.results[i][0].transcript;else interim+=e.results[i][0].transcript;}
+    vText+=final; updateTranscript(vText+interim);
+  };
+  r.onerror=e=>{if(e.error==='not-allowed')toast('error','Microphone access denied.');else toast('error','Speech error: '+e.error);stopRec();};
+  r.onend=()=>{if(listening)try{r.start();}catch(e){}};
+  return r;
+}
+
+function toggleOrb(){listening?stopRec():startRec('orb');}
+function toggleMic(){listening?stopRec():startRec('chat');}
+
+function startRec(mode){
+  if(!recog)recog=initRecog();
+  if(!recog){toast('error','Speech recognition not supported in this browser. Try Chrome.');return;}
+  listening=true; vText=''; micMode=mode;
+  try{recog.start();}catch(e){}
+  if(mode==='orb'){
+    document.getElementById('v-orb').classList.add('listening');
+    document.getElementById('orb-icon').textContent='🔴';
+    document.getElementById('v-status').textContent='Listening… speak clearly';
+    document.getElementById('v-status').classList.add('active');
+  } else {
+    document.getElementById('mic-btn').classList.add('rec');
+    document.getElementById('mic-btn').textContent='🔴';
+  }
+}
+
+function stopRec(){
+  listening=false;
+  try{recog?.stop();}catch(e){}
+  document.getElementById('v-orb').classList.remove('listening');
+  document.getElementById('orb-icon').textContent='🎙️';
+  document.getElementById('v-status').textContent=vText?'Done! Review your text below.':'Tap to start speaking';
+  document.getElementById('v-status').classList.remove('active');
+  document.getElementById('mic-btn').classList.remove('rec');
+  document.getElementById('mic-btn').textContent='🎙️';
+  if(vText.trim()){
+    if(micMode==='chat'){
+      document.getElementById('chat-input').value=vText.trim(); vText='';
+    } else {
+      document.getElementById('v-ask-btn').style.display='flex';
+      document.getElementById('v-clr-btn').style.display='block';
+    }
+  }
+}
+
+function updateTranscript(t){
+  const el=document.getElementById('v-transcript');
+  if(t){el.textContent=t;el.classList.add('has-text');}
+  else{el.textContent='Your transcribed text will appear here…';el.classList.remove('has-text');}
+}
+
+function voiceToChat(){
+  const t=document.getElementById('v-transcript').textContent;
+  if(!t||t==='Your transcribed text will appear here…')return;
+  switchPanel('chat');
+  document.getElementById('chat-input').value=t;
+  clearVoice(); sendMsg();
+}
+
+function clearVoice(){
+  vText=''; updateTranscript('');
+  document.getElementById('v-ask-btn').style.display='none';
+  document.getElementById('v-clr-btn').style.display='none';
+}
+
+// ── UTIL ──────────────────────────────────────────────────
+function showLoad(){document.getElementById('loading').classList.add('show');}
+function hideLoad(){document.getElementById('loading').classList.remove('show');}
+function toast(type,msg){
+  const c=document.getElementById('toasts');
+  const t=document.createElement('div'); t.className=`toast ${type}`;
+  t.innerHTML=(type==='success'?'✅':'❌')+' '+msg;
+  c.appendChild(t); setTimeout(()=>t.remove(),3500);
+}
+
+// ── INIT ──────────────────────────────────────────────────
+buildCats(); renderS();
+</script>
+</body>
+</html>
